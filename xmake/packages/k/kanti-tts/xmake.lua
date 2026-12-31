@@ -3,9 +3,9 @@ package("kanti-tts")
     set_description("Offline English text to speech with the voice included, in 254 KB")
     set_license("Apache-2.0")
 
-    add_urls("https://github.com/kantiai/kanti-tts-c/archive/refs/tags/$(version).tar.gz",
+    add_urls("https://github.com/kantiai/kanti-tts-c/archive/refs/tags/v$(version).tar.gz",
              "https://github.com/kantiai/kanti-tts-c.git")
-    add_versions("v1.0.1", "7aff6204f446ee272c07d986d8cb2e11e6a0cdd4b71182cb569c640f9bd741c0")
+    add_versions("1.0.1", "7aff6204f446ee272c07d986d8cb2e11e6a0cdd4b71182cb569c640f9bd741c0")
 
     add_deps("cmake")
 
