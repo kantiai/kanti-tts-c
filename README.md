@@ -35,6 +35,8 @@ In C++17:
 int main() { kanti::wav_to_file("Your coffee is ready.", "coffee.wav"); }
 ```
 
+With vcpkg, use [our registry](https://github.com/kantiai/vcpkg-registry): `vcpkg add port kanti-tts`.
+
 ## Functions
 
 - `kanti_say(text, seed, &pcm, &len)` gives 24 kHz mono 16-bit samples. Release them with `kanti_free`.

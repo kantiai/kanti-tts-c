@@ -1,0 +1,24 @@
+name: xmake
+on:
+  workflow_dispatch:
+  push: {paths: ['xmake/**', '.github/workflows/xmake.yml']}
+permissions: {contents: read}
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        kind: [static, shared]
+    runs-on: ${{ matrix.os }}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with: {xmake-version: latest}
+      - run: |
+          cd xmake/example
+          printf 'add_repositories("kanti %s")\nadd_requires("kanti-tts", {configs = {shared = %s}})\ntarget("app")\n    set_kind("binary")\n    set_languages("c++17")\n    add_files("main.cpp")\n    add_packages("kanti-tts")\n' '$(projectdir)/..' ${{ matrix.kind == 'shared' }} > xmake.lua
+          xmake -y -v
+          xmake run -w . app
+          test $(wc -c < coffee.wav) -gt 20000
