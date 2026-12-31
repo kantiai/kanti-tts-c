@@ -1,0 +1,72 @@
+cmake_minimum_required(VERSION 3.16)
+project(kanti VERSION 1.0.1 LANGUAGES C)
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  set(KANTI_TOP ON)
+else()
+  set(KANTI_TOP OFF)
+endif()
+option(KANTI_BUILD_TESTS "Build the test with 50 sentences" ${KANTI_TOP})
+option(KANTI_BUILD_EXAMPLES "Build the examples" ${KANTI_TOP})
+option(KANTI_INSTALL "Add install rules" ${KANTI_TOP})
+
+if(KANTI_TOP AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(kanti src/kanti_lib.c src/engine.c engine/g2p.c)
+add_library(Kanti::kanti ALIAS kanti)
+set_target_properties(kanti PROPERTIES
+  C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF C_VISIBILITY_PRESET hidden
+  POSITION_INDEPENDENT_CODE ON VERSION ${PROJECT_VERSION} SOVERSION 1)
+target_include_directories(kanti
+  PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+  PRIVATE engine)
+
+get_target_property(kanti_type kanti TYPE)
+if(WIN32 AND kanti_type STREQUAL "SHARED_LIBRARY")
+  target_compile_definitions(kanti PRIVATE KANTI_BUILDING_DLL INTERFACE KANTI_USE_DLL)
+endif()
+if(MSVC)
+  target_compile_definitions(kanti PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+set(KANTI_PC_LIBS_PRIVATE "")
+if(NOT WIN32)
+  set(THREADS_PREFER_PTHREAD_FLAG ON)
+  find_package(Threads REQUIRED)
+  target_link_libraries(kanti PRIVATE Threads::Threads m)
+  set(KANTI_PC_LIBS_PRIVATE "-lpthread -lm")
+endif()
+
+if(KANTI_INSTALL)
+  set(kanti_cmake "${CMAKE_INSTALL_LIBDIR}/cmake/Kanti")
+  configure_file(cmake/kanti.pc.in kanti.pc @ONLY)
+  configure_package_config_file(cmake/KantiConfig.cmake.in KantiConfig.cmake INSTALL_DESTINATION ${kanti_cmake})
+  write_basic_package_version_file(KantiConfigVersion.cmake COMPATIBILITY SameMajorVersion)
+  install(TARGETS kanti EXPORT KantiTargets
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+  install(FILES include/kanti.h include/kanti.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/kanti.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
+  install(EXPORT KantiTargets NAMESPACE Kanti:: DESTINATION ${kanti_cmake})
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/KantiConfig.cmake ${CMAKE_CURRENT_BINARY_DIR}/KantiConfigVersion.cmake DESTINATION ${kanti_cmake})
+  install(FILES LICENSE NOTICE CMUDICT-LICENSE DESTINATION ${CMAKE_INSTALL_DOCDIR})
+endif()
+
+if(KANTI_BUILD_EXAMPLES)
+  enable_language(CXX)
+  add_executable(hello example/hello.c)
+  target_link_libraries(hello PRIVATE kanti)
+  add_executable(hello_cpp example/hello.cpp)
+  set_target_properties(hello_cpp PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+  target_link_libraries(hello_cpp PRIVATE kanti)
+endif()
+
+if(KANTI_BUILD_TESTS)
+  enable_testing()
+  add_executable(kanti_check test/check.c)
+  target_link_libraries(kanti_check PRIVATE kanti)
+  add_test(NAME sentences COMMAND kanti_check ${CMAKE_CURRENT_SOURCE_DIR}/test/sentences.txt ${CMAKE_CURRENT_SOURCE_DIR}/test/expected.txt)
+endif()

@@ -1,0 +1,12 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/@CMAKE_INSTALL_LIBDIR@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+
+Name: kanti
+Description: Kanti Tiny English text-to-speech C library (24 kHz mono PCM/WAV)
+Version: @PROJECT_VERSION@
+URL: https://kantiai.com
+Libs: -L${libdir} -lkanti
+Libs.private: @KANTI_PC_LIBS_PRIVATE@
+Cflags: -I${includedir}

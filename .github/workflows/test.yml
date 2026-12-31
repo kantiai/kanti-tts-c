@@ -1,0 +1,42 @@
+name: Test
+on: [push, workflow_dispatch]
+permissions: {contents: read}
+jobs:
+  cmake:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest]
+        shared: ['ON', 'OFF']
+    runs-on: ${{ matrix.os }}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DBUILD_SHARED_LIBS=${{ matrix.shared }} -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$PWD/build/out"
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure -V
+      - run: cmake --install build --config Release --prefix "$PWD/installed"
+  alpine:
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - run: apk add build-base cmake git
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure
+  fetchcontent:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          cat > CMakeLists.txt <<'C'
+          cmake_minimum_required(VERSION 3.16)
+          project(app C)
+          include(FetchContent)
+          FetchContent_Declare(kanti URL https://github.com/kantiai/kanti-tts-c/archive/refs/tags/v1.0.1.tar.gz)
+          FetchContent_MakeAvailable(kanti)
+          add_executable(app main.c)
+          target_link_libraries(app PRIVATE Kanti::kanti)
+          C
+          echo '#include <kanti.h>
+          int main(void) { return kanti_wav_to_file("Your coffee is ready.", 0, "coffee.wav") != KANTI_OK; }' > main.c
+          cmake -B build && cmake --build build && ./build/app && test $(stat -c %s coffee.wav) -gt 20000
