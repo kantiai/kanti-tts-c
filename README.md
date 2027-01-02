@@ -12,7 +12,7 @@ In `CMakeLists.txt`:
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(kanti URL https://github.com/kantiai/kanti-tts-c/archive/refs/tags/v1.0.1.tar.gz)
+FetchContent_Declare(kanti URL https://github.com/kantiai/kanti-tts-c/archive/refs/tags/v1.1.0.tar.gz)
 FetchContent_MakeAvailable(kanti)
 target_link_libraries(app PRIVATE Kanti::kanti)
 ```
